@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>xd · Cursor 桌宠预览</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap");
+:root {
+  --bg: #0b0f14;
+  --panel: #141a22;
+  --line: #2a3444;
+  --text: #e8eef7;
+  --muted: #8b97ab;
+  --accent: #3aa0ff;
+  --run: #37beff;
+  --wait: #ffb020;
+  --done: #5cdb95;
+  --err: #ff5a5a;
+  --idle: #6b778c;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font: 15px/1.45 "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(700px 380px at 12% -8%, rgba(58,160,255,.14), transparent 55%),
+    radial-gradient(560px 320px at 92% 0%, rgba(92,219,149,.08), transparent 50%),
+    var(--bg);
+}
+.wrap { max-width: 720px; margin: 0 auto; padding: 28px 16px 48px; }
+h1 {
+  margin: 0;
+  font: 700 1.7rem/1.15 "Space Grotesk", sans-serif;
+  letter-spacing: -.03em;
+}
+.lead { margin: 8px 0 0; color: var(--muted); }
+.banner {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(58,160,255,.08);
+  color: var(--muted);
+  font-size: .92rem;
+}
+.banner code { color: var(--accent); font-weight: 600; }
+.stage {
+  margin-top: 22px;
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+}
+.face {
+  width: min(72vw, 260px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 30%, #3a465c, #121820 60%, #070a0e);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.16), 0 18px 40px rgba(0,0,0,.35);
+  border: 1px solid var(--line);
+  transition: box-shadow .25s, border-color .25s;
+}
+.face[data-state="running"] { border-color: color-mix(in srgb, var(--run) 55%, var(--line)); box-shadow: 0 0 0 3px rgba(55,190,255,.18), 0 18px 40px rgba(0,0,0,.35); }
+.face[data-state="waiting"] { border-color: color-mix(in srgb, var(--wait) 55%, var(--line)); }
+.face[data-state="done"] { border-color: color-mix(in srgb, var(--done) 55%, var(--line)); }
+.face[data-state="error"] { border-color: color-mix(in srgb, var(--err) 55%, var(--line)); }
+.eyes {
+  display: flex; gap: 36px; align-items: center;
+}
+.eye {
+  width: 34px; height: 42px; border-radius: 40%;
+  background: #f4f7ff;
+  transition: transform .2s, height .2s, width .2s, border-radius .2s;
+}
+.face[data-state="running"] .eye { animation: blink 2.4s infinite; }
+.face[data-state="waiting"] .eye { height: 28px; border-radius: 50%; background: var(--wait); }
+.face[data-state="done"] .eye { height: 18px; width: 38px; border-radius: 40% 40% 50% 50%; }
+.face[data-state="error"] .eye { transform: rotate(-12deg); background: #ffd0d0; }
+.face[data-state="idle"] .eye { opacity: .92; }
+@keyframes blink {
+  0%, 88%, 100% { transform: scaleY(1); }
+  92% { transform: scaleY(.12); }
+}
+.meta { text-align: center; }
+.state {
+  font: 700 1.35rem/1.2 "Space Grotesk", sans-serif;
+}
+.state[data-tone="running"] { color: var(--run); }
+.state[data-tone="waiting"] { color: var(--wait); }
+.state[data-tone="done"] { color: var(--done); }
+.state[data-tone="error"] { color: var(--err); }
+.state[data-tone="idle"] { color: var(--idle); }
+.sub { margin-top: 6px; color: var(--muted); font-size: .92rem; }
+.panel {
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.panel h2 {
+  margin: 0 0 10px;
+  font-size: .72rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+button {
+  font: inherit; cursor: pointer;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #1b2330;
+  color: var(--text);
+  padding: .45rem .9rem;
+}
+button:hover { border-color: var(--accent); }
+.log {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  font: 12px/1.45 ui-monospace, Consolas, monospace;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Cursor → 桌宠预览</h1>
+    <p class="lead">不烧录。Cursor Hook 推到本页 API，这里看脸变不变。</p>
+    <div class="banner">
+      配置应指向 <code id="baseUrl">http://127.0.0.1:18766</code>。
+      跑 Agent 用工具时，脸应变成「运行中」，结束后「完成」。
+    </div>
+
+    <div class="stage">
+      <div class="face" id="face" data-state="idle" aria-hidden="true">
+        <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+      </div>
+      <div class="meta">
+        <div class="state" id="stateZh" data-tone="idle">待命</div>
+        <div class="sub" id="detail">source — · tool —</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>本页自测</h2>
+      <div class="btns">
+        <button type="button" data-push="idle">待命</button>
+        <button type="button" data-push="running">运行中</button>
+        <button type="button" data-push="waiting">等待批准</button>
+        <button type="button" data-push="done">完成</button>
+        <button type="button" data-push="error">异常</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>事件</h2>
+      <pre class="log" id="log"></pre>
+    </div>
+  </div>
+<script>
+const $ = (id) => document.getElementById(id);
+const logEl = $("log");
+let lastKey = "";
+
+function line(msg) {
+  const t = new Date().toLocaleTimeString();
+  logEl.textContent = `[${t}] ${msg}\n` + logEl.textContent;
+}
+
+function paint(j) {
+  const st = j.state || "idle";
+  $("face").dataset.state = st;
+  $("stateZh").textContent = j.state_zh || st;
+  $("stateZh").dataset.tone = st;
+  $("detail").textContent =
+    `source ${j.source || "—"} · tool ${j.tool || "—"}` +
+    (j.hint ? ` · ${j.hint}` : "") +
+    (j.ttl_s != null ? ` · ttl ${j.ttl_s}s` : "");
+  const key = `${st}|${j.tool || ""}|${j.updated_at || ""}`;
+  if (key !== lastKey) {
+    lastKey = key;
+    line(`← ${st}${j.tool ? " · " + j.tool : ""}${j.source ? " @" + j.source : ""}`);
+  }
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/agent", { cache: "no-store" });
+    const j = await r.json();
+    if (j && j.ok) paint(j);
+  } catch (e) {
+    line("poll fail: " + (e.message || e));
+  }
+}
+
+document.querySelectorAll("[data-push]").forEach((btn) => {
+  btn.onclick = async () => {
+    const state = btn.getAttribute("data-push");
+    const body = { state, source: "preview" };
+    if (state === "running") body.tool = "Preview";
+    if (state === "waiting") {
+      body.approval_id = "web_" + Date.now();
+      body.tool = "Shell";
+      body.hint = "网页自测";
+    }
+    if (state === "done" || state === "error") body.ttl_s = state === "done" ? 5 : 3;
+    try {
+      const r = await fetch("/api/agent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const j = await r.json();
+      paint(j);
+    } catch (e) {
+      line("push fail: " + (e.message || e));
+    }
+  };
+});
+
+$("baseUrl").textContent = location.origin;
+refresh();
+setInterval(refresh, 500);
+</script>
+</body>
+</html>
