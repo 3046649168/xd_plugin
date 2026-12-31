@@ -3,4 +3,4 @@
       name: dsh-xd-pet-bridge
       config:
         enabled: true
-        deviceUrl: auto
+        deviceUrl: http://192.168.10.250

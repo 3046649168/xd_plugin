@@ -1,10 +1,10 @@
 ﻿#Requires -Version 5.1
 <#
   安装 Cursor → xd 桌宠 hooks 到 %USERPROFILE%\.cursor\xd-pet-bridge
-  并合并 hooks.json。默认 deviceUrl=auto。
+  并合并 hooks.json。默认 deviceUrl=http://192.168.10.250（与 DSH 一致）。
 #>
 param(
-  [string]$DeviceUrl = "auto"
+  [string]$DeviceUrl = "http://192.168.10.250"
 )
 
 $ErrorActionPreference = "Stop"

@@ -1,12 +1,12 @@
 ﻿#Requires -Version 5.1
 <#
   一键安装：拷插件到 B:\xd_plugin\dsh-xd-pet-bridge，并写入 DeepSeek Harness。
-  默认 deviceUrl=auto（局域网自动找桌宠），用户不用填 IP。
+  默认 deviceUrl=http://192.168.10.250（与 Cursor 插件统一）。
 
   用法: 双击 一键安装.cmd
 #>
 param(
-  [string]$DeviceUrl = "auto",
+  [string]$DeviceUrl = "http://192.168.10.250",
   [string]$PluginDir = ""
 )
 
@@ -144,7 +144,7 @@ try {
   Write-Host "     （默认是关的；拨一下开关就会记住，直到你再关掉）"
   Write-Host "  桌宠只提醒换脸；工具批准请在电脑 Harness 弹窗里点。"
   Write-Host ""
-  Write-Host "不用填 IP。插件会自动找桌宠。"
+  Write-Host "默认桌宠地址与 Cursor 相同: $DeviceUrl"
   Write-Host "插件位置: $DesktopPlugin"
   Write-Host "配置: deviceUrl=$DeviceUrl"
   Write-Host ""

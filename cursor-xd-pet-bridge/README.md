@@ -23,7 +23,7 @@ Cursor Agent → xd 桌宠：跑任务时换脸提醒（**不代批**）。
 
 ## 怎么装（真机）
 
-1. 双击 `一键安装.cmd`（`deviceUrl=auto`）
+1. 双击 `一键安装.cmd`（默认 `deviceUrl=http://192.168.10.250`，与 DSH 相同）
 2. 重开 Cursor
 3. 桌宠控制台 → **AI助手联动** → 打开开关
 
@@ -33,3 +33,5 @@ Cursor Agent → xd 桌宠：跑任务时换脸提醒（**不代批**）。
 - `%USERPROFILE%\.cursor\hooks.json`
 - `%USERPROFILE%\.cursor\xd-pet-bridge.json`
 - 日志：`%USERPROFILE%\.cursor\xd-pet-bridge.log`
+
+换 IP：改配置里的 `deviceUrl`，或安装时 `一键安装.cmd http://192.168.x.x`。

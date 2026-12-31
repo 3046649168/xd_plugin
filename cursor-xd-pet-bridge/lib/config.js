@@ -7,7 +7,7 @@ export const LOG_PATH = path.join(os.homedir(), ".cursor", "xd-pet-bridge.log");
 
 const DEFAULTS = {
   enabled: true,
-  deviceUrl: "auto",
+  deviceUrl: "http://192.168.10.250",
   pushTimeoutMs: 2500,
   doneTtlS: 5,
   errorTtlS: 3,
