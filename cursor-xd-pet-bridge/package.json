@@ -1,14 +1,11 @@
 {
   "name": "cursor-xd-pet-bridge",
   "version": "0.1.0",
-  "description": "Cursor Agent Hooks → xd 桌宠：任务换脸（MVP：running/done/error）",
+  "description": "Cursor Agent Hooks → xd 桌宠：换脸提醒（不代批）",
   "type": "module",
   "private": true,
   "license": "Apache-2.0",
   "engines": {
     "node": ">=18"
-  },
-  "scripts": {
-    "mock": "node ./mock/server.mjs"
   }
 }

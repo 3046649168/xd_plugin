@@ -7,6 +7,12 @@
         "timeout": 12
       }
     ],
+    "postToolUse": [
+      {
+        "command": "node ./xd-pet-bridge/hooks/xd-pet.mjs",
+        "timeout": 12
+      }
+    ],
     "beforeShellExecution": [
       {
         "command": "node ./xd-pet-bridge/hooks/xd-pet.mjs",

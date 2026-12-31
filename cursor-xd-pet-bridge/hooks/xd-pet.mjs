@@ -1,10 +1,15 @@
 #!/usr/bin/env node
 /**
  * Cursor Agent Hook → xd 桌宠（只提醒，不代批）
- * running / done / error / idle；批准留给 Cursor 自己的界面。
+ * - Write 等：preToolUse → waiting（对应 Cursor「运行/跳过」）
+ * - 真正执行后 postToolUse → running
+ * - 读文件等：running；结束 done/error
  */
 import { loadConfig, diagLog } from "../lib/config.js";
 import { pushState } from "../lib/pet.js";
+
+/** Cursor 常弹「运行」确认的工具 → 提醒脸 waiting */
+const WAIT_TOOLS = new Set(["write", "delete", "editnotebook"]);
 
 function readStdin() {
   return new Promise((resolve, reject) => {
@@ -40,6 +45,16 @@ function shellHint(ev) {
   return (cmd || "Shell").slice(0, 64);
 }
 
+function pathHint(ev) {
+  const input = ev.tool_input || ev.input || {};
+  const p = String(input.path || input.file_path || input.target || "").trim();
+  return (p || toolName(ev) || "Write").slice(0, 64);
+}
+
+function needsWaitFace(tool) {
+  return WAIT_TOOLS.has(String(tool || "").toLowerCase());
+}
+
 async function main() {
   let ev = {};
   try {
@@ -52,7 +67,8 @@ async function main() {
 
   const name = String(ev.hook_event_name || "").trim();
   const cfg = loadConfig();
-  diagLog(`hook=${name || "?"} tool=${toolName(ev) || shellHint(ev)} enabled=${cfg.enabled ? 1 : 0}`);
+  const t = toolName(ev) || shellHint(ev);
+  diagLog(`hook=${name || "?"} tool=${t} enabled=${cfg.enabled ? 1 : 0}`);
 
   if (!cfg.enabled) {
     out({});
@@ -62,17 +78,39 @@ async function main() {
   try {
     if (name === "beforeShellExecution") {
       await pushState("running", { tool: "Shell", hint: shellHint(ev) });
-      out({ permission: "allow" });
+      out({});
       return;
     }
 
     if (name === "preToolUse") {
-      const t = toolName(ev) || "Tool";
       if (/^shell$/i.test(t)) {
         out({});
         return;
       }
+      if (needsWaitFace(t)) {
+        await pushState("waiting", {
+          tool: t,
+          hint: pathHint(ev),
+          ttl_s: 120,
+        });
+        out({});
+        return;
+      }
       await pushState("running", { tool: t });
+      out({});
+      return;
+    }
+
+    if (name === "postToolUse") {
+      const tool = toolName(ev) || "Tool";
+      if (/^shell$/i.test(tool)) {
+        out({});
+        return;
+      }
+      await pushState("running", {
+        tool,
+        hint: pathHint(ev),
+      });
       out({});
       return;
     }
@@ -84,6 +122,12 @@ async function main() {
     }
 
     if (name === "postToolUseFailure") {
+      const failType = String(ev.failure_type || "").toLowerCase();
+      if (failType === "permission_denied" || /skip|跳过|denied|cancel/i.test(String(ev.error_message || ""))) {
+        await pushState("idle", {});
+        out({});
+        return;
+      }
       await pushState("error", {
         tool: toolName(ev) || "Tool",
         hint: String(ev.error_message || ev.failure_type || "fail").slice(0, 64),
