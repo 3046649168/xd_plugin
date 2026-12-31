@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 /**
  * Cursor Agent Hook → xd 桌宠（只提醒，不代批）
- * - Shell：waiting 提醒一下再 running，立刻 allow
- * - 其它工具：running
- * - 失败/结束：error/done/idle
+ * running / done / error / idle；批准留给 Cursor 自己的界面。
  */
 import { loadConfig, diagLog } from "../lib/config.js";
 import { pushState } from "../lib/pet.js";
@@ -63,11 +61,6 @@ async function main() {
 
   try {
     if (name === "beforeShellExecution") {
-      await pushState("waiting", {
-        tool: "Shell",
-        hint: shellHint(ev),
-        ttl_s: 3,
-      });
       await pushState("running", { tool: "Shell", hint: shellHint(ev) });
       out({ permission: "allow" });
       return;

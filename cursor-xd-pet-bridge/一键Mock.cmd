@@ -31,9 +31,13 @@ if not exist "%INSTALL%\mock\server.mjs" (
   )
 )
 
-echo [..] write config deviceUrl=%URL% approveShell=true
+echo [..] write config deviceUrl=%URL%
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$p='%CFG%'; $o=@{enabled=$true; deviceUrl='%URL%'; pushTimeoutMs=2500; doneTtlS=5; errorTtlS=3; approveShell=$true; approvalTimeoutMs=90000; pollDecisionMs=400}; $u=New-Object System.Text.UTF8Encoding $false; [IO.File]::WriteAllText($p, (($o|ConvertTo-Json)+\"`n\"), $u)"
+  "$p='%CFG%'; $o=@{enabled=$true; deviceUrl='%URL%'; pushTimeoutMs=2500; doneTtlS=5; errorTtlS=3}; $u=New-Object System.Text.UTF8Encoding $false; [IO.File]::WriteAllText($p, (($o|ConvertTo-Json)+\"`n\"), $u)"
+
+echo [..] sync runtime from this folder
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "robocopy '%~dp0' '%INSTALL%' /E /XD node_modules .git /NFL /NDL /NJH /NJS /nc /ns /np | Out-Null"
 
 echo [..] open browser %URL%/
 start "" "%URL%/"

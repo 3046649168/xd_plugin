@@ -1,10 +1,6 @@
 import { loadConfig, diagLog } from "./config.js";
 import { discoverPet, isAutoDeviceUrl, loadCachedDeviceUrl, saveCachedDeviceUrl } from "./discover.js";
-import { getAgent, pushAgent } from "./push.js";
-
-function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms));
-}
+import { pushAgent } from "./push.js";
 
 let resolving = null;
 
@@ -54,7 +50,6 @@ export async function pushState(state, extra = {}) {
   } catch (e) {
     const msg = e?.message || String(e);
     diagLog(`push FAIL ${state}: ${msg}`);
-    /* 缓存可能过期：清掉再试一次发现 */
     try {
       if (/push|fetch|abort|ECONN|timeout/i.test(msg)) {
         const url = await discoverPet({ timeoutMs: 350 });
@@ -77,43 +72,5 @@ export async function pushState(state, extra = {}) {
       diagLog(`rediscover FAIL: ${e2?.message || e2}`);
     }
     return { ok: 0, error: msg };
-  }
-}
-
-/**
- * 推 waiting 后轮询 pending_decision（approve|reject）。
- * @returns {"approve"|"reject"|"timeout"|"error"}
- */
-export async function waitPetDecision({ tool, hint, approvalId } = {}) {
-  const cfg = loadConfig();
-  const apr = String(approvalId || `cur_${Date.now()}`);
-  await pushState("waiting", {
-    tool: tool || "Shell",
-    hint: hint || "短按批准 · 长按拒绝",
-    approval_id: apr,
-    ttl_s: Math.ceil(cfg.approvalTimeoutMs / 1000),
-  });
-
-  const deadline = Date.now() + cfg.approvalTimeoutMs;
-  try {
-    const url = await resolveDeviceUrl(cfg);
-    while (Date.now() < deadline) {
-      await sleep(cfg.pollDecisionMs);
-      try {
-        const j = await getAgent(url, { timeoutMs: cfg.pushTimeoutMs });
-        const d = String(j?.pending_decision || "").toLowerCase();
-        if (d === "approve" || d === "reject") {
-          diagLog(`decision=${d} apr=${apr}`);
-          return d;
-        }
-      } catch {
-        /* keep polling */
-      }
-    }
-    diagLog(`decision timeout apr=${apr}`);
-    return "timeout";
-  } catch (e) {
-    diagLog(`waitDecision err: ${e?.message || e}`);
-    return "error";
   }
 }

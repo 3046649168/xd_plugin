@@ -4,13 +4,13 @@
     "preToolUse": [
       {
         "command": "node ./xd-pet-bridge/hooks/xd-pet.mjs",
-        "timeout": 95
+        "timeout": 12
       }
     ],
     "beforeShellExecution": [
       {
         "command": "node ./xd-pet-bridge/hooks/xd-pet.mjs",
-        "timeout": 95
+        "timeout": 12
       }
     ],
     "postToolUseFailure": [
