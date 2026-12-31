@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Cursor Agent Hook → xd 桌宠状态
- * MVP：preToolUse→running；postToolUseFailure→error；stop→done/error/idle
- * 不拦截工具（返回 {}），摸头审批后续再做。
+ * Cursor Agent Hook → xd 桌宠（只提醒，不代批）
+ * - Shell：waiting 提醒一下再 running，立刻 allow
+ * - 其它工具：running
+ * - 失败/结束：error/done/idle
  */
 import { loadConfig, diagLog } from "../lib/config.js";
 import { pushState } from "../lib/pet.js";
@@ -33,7 +34,12 @@ function out(obj) {
 }
 
 function toolName(ev) {
-  return String(ev.tool_name || ev.toolName || ev.command || "").slice(0, 48);
+  return String(ev.tool_name || ev.toolName || "").slice(0, 48);
+}
+
+function shellHint(ev) {
+  const cmd = String(ev.command || "").replace(/\s+/g, " ").trim();
+  return (cmd || "Shell").slice(0, 64);
 }
 
 async function main() {
@@ -48,7 +54,7 @@ async function main() {
 
   const name = String(ev.hook_event_name || "").trim();
   const cfg = loadConfig();
-  diagLog(`hook=${name || "?"} tool=${toolName(ev) || "-"} enabled=${cfg.enabled ? 1 : 0}`);
+  diagLog(`hook=${name || "?"} tool=${toolName(ev) || shellHint(ev)} enabled=${cfg.enabled ? 1 : 0}`);
 
   if (!cfg.enabled) {
     out({});
@@ -56,8 +62,30 @@ async function main() {
   }
 
   try {
-    if (name === "preToolUse" || name === "beforeShellExecution" || name === "beforeMCPExecution") {
-      await pushState("running", { tool: toolName(ev) || "Tool" });
+    if (name === "beforeShellExecution") {
+      await pushState("waiting", {
+        tool: "Shell",
+        hint: shellHint(ev),
+        ttl_s: 3,
+      });
+      await pushState("running", { tool: "Shell", hint: shellHint(ev) });
+      out({ permission: "allow" });
+      return;
+    }
+
+    if (name === "preToolUse") {
+      const t = toolName(ev) || "Tool";
+      if (/^shell$/i.test(t)) {
+        out({});
+        return;
+      }
+      await pushState("running", { tool: t });
+      out({});
+      return;
+    }
+
+    if (name === "beforeMCPExecution") {
+      await pushState("running", { tool: toolName(ev) || "MCP" });
       out({});
       return;
     }

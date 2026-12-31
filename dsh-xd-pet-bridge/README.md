@@ -1,6 +1,6 @@
 # dsh-xd-pet-bridge
 
-DeepSeek Harness → xd 桌宠：跑任务换脸，等待审批时摸头短按批准 / 长按拒绝。
+DeepSeek Harness → xd 桌宠：跑任务换脸；等待审批时桌宠提醒（批准仍在电脑弹窗）。
 
 ## 用户怎么用
 
@@ -23,7 +23,7 @@ DeepSeek Harness → xd 桌宠：跑任务换脸，等待审批时摸头短按�
 |---|---|---|
 | `idle` | `NEUTRAL` | 待命 |
 | `running` | `AGENT_RUN` | 任务运行中 |
-| `waiting` | `AGENT_WAIT` | 等待审批（摸头） |
+| `waiting` | `AGENT_WAIT` | 等待审批（提醒；请在电脑点批准） |
 | `done` | `AGENT_DONE` | 完成（短暂） |
 | `error` | `AGENT_ERROR` | 异常（短暂） |
 | `offline` | `AGENT_OFFLINE` | 断开 |

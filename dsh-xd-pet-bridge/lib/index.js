@@ -10,7 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createStateMachine } from "./state-machine.js";
-import { pushAgent, getAgent } from "./push.js";
+import { pushAgent } from "./push.js";
 import { STATES } from "./protocol.js";
 import { discoverPet, isAutoDeviceUrl, saveCachedDeviceUrl } from "./discover.js";
 
@@ -25,8 +25,6 @@ const DEFAULTS = {
   doneHoldMs: 5000,
   errorHoldMs: 2500,
   offlineFailStreak: 3,
-  /* false: 宠物/预览直接答审批，不拉起 Harness 弹窗（避免批准后弹窗挂死） */
-  approvalUiFallback: false,
 };
 
 export const Config = {
@@ -46,7 +44,6 @@ export const Config = {
           doneHoldMs: Math.max(500, Number(v.doneHoldMs) || DEFAULTS.doneHoldMs),
           errorHoldMs: Math.max(500, Number(v.errorHoldMs) || DEFAULTS.errorHoldMs),
           offlineFailStreak: Math.max(1, Number(v.offlineFailStreak) || DEFAULTS.offlineFailStreak),
-          approvalUiFallback: v.approvalUiFallback === true,
         },
       };
     },
@@ -251,47 +248,6 @@ export function apply(ctx, input) {
     emitMaybe(sm.onAgentStatus(payload));
   }
 
-  function sleep(ms) {
-    return new Promise((r) => setTimeout(r, ms));
-  }
-
-  /** Map HTML/ESP32 decision → DSH ApprovalOutcome */
-  function outcomeFromPet(dec) {
-    if (dec === "approve") return "allowed-once";
-    if (dec === "reject") return "rejected";
-    return null;
-  }
-
-  /**
-   * Poll mock/ESP32 until short-press approve / long-press reject.
-   * Returns DSH outcome or null if aborted/timeout.
-   */
-  async function waitPetOutcome(req, shouldStop) {
-    /* With UI fallback: wait up to 90s then let Harness dialog answer.
-     * Pet-only (default): wait until decision / abort / dispose. */
-    const deadline = config.approvalUiFallback ? Date.now() + 90000 : Number.POSITIVE_INFINITY;
-    while (!disposed && !shouldStop() && Date.now() < deadline) {
-      if (req?.signal?.aborted) return null;
-      try {
-        const url = await ensureUrl(false);
-        if (!url) {
-          await sleep(config.pollDecisionMs);
-          continue;
-        }
-        const cur = await getAgent(url, { timeoutMs: config.pushTimeoutMs });
-        const mapped = outcomeFromPet(cur?.pending_decision);
-        if (mapped) {
-          diagLog(`pet controls approval → ${mapped} apr=${cur.approval_id || "-"}`);
-          return mapped;
-        }
-      } catch {
-        /* ignore */
-      }
-      await sleep(config.pollDecisionMs);
-    }
-    return null;
-  }
-
   function stopDecisionPoll() {
     if (pollTimer) {
       clearInterval(pollTimer);
@@ -367,34 +323,24 @@ export function apply(ctx, input) {
   }
 
   /*
-   * Pet/HTML answers approval directly (return outcome, do NOT call next() first).
-   * Racing next() left the Harness「等待审批」dialog orphaned after pet approve.
-   * Optional approvalUiFallback: if pet never decides, fall through to UI.
+   * 只提醒：推 waiting 换脸/提示音，批准仍走 Harness 弹窗（return await next()）。
+   * 桌宠不再代批，避免双通道和拒绝/超时误伤。
    */
   try {
     ctx.on("approval/request", async (req, next) => {
       try {
         diagLog(
-          `event approval/request tool=${req?.toolName || "-"} id=${req?.id || req?.callId || "-"} keys=${Object.keys(req || {}).join(",")}`
+          `event approval/request (remind-only) tool=${req?.toolName || "-"} id=${req?.id || req?.callId || "-"}`
         );
         emitMaybe(sm.onApprovalAsked(req), true);
       } catch (e) {
         diagLog(`approval/request side-effect err: ${e?.message || e}`);
       }
 
-      let outcome = null;
-      try {
-        outcome = await waitPetOutcome(req, () => disposed);
-      } catch (e) {
-        diagLog(`waitPetOutcome err: ${e?.message || e}`);
-      }
-
-      if (!outcome && req?.signal?.aborted) {
+      let outcome = "unavailable";
+      if (req?.signal?.aborted) {
         outcome = "cancelled";
-      }
-
-      if (!outcome && config.approvalUiFallback && typeof next === "function") {
-        diagLog("pet silent → fallback Harness UI next()");
+      } else if (typeof next === "function") {
         try {
           outcome = await next();
         } catch (e) {
@@ -402,19 +348,7 @@ export function apply(ctx, input) {
           outcome = "unavailable";
         }
       }
-
-      if (
-        outcome !== "allowed-once" &&
-        outcome !== "rejected" &&
-        outcome !== "cancelled" &&
-        outcome !== "unavailable"
-      ) {
-        /* no pet decision and no UI fallback — fail closed */
-        outcome = "unavailable";
-        diagLog("approval/request no decision → unavailable");
-      } else {
-        diagLog(`approval/request settled from=pet-or-ui outcome=${outcome}`);
-      }
+      diagLog(`approval/request settled from=Harness-UI outcome=${outcome}`);
 
       try {
         emitMaybe(
@@ -426,7 +360,7 @@ export function apply(ctx, input) {
           }),
           true
         );
-        if (outcome === "allowed-once") {
+        if (outcome === "allowed-once" || outcome === "allowed") {
           sawRunning = true;
           void pushFolded({
             state: STATES.running,

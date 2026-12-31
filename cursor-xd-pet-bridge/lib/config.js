@@ -11,6 +11,10 @@ const DEFAULTS = {
   pushTimeoutMs: 2500,
   doneTtlS: 5,
   errorTtlS: 3,
+  /* Shell 先推 waiting，等网页/桌宠批准（短按=批、长按=拒） */
+  approveShell: true,
+  approvalTimeoutMs: 90000,
+  pollDecisionMs: 400,
 };
 
 export function loadConfig() {
@@ -25,6 +29,9 @@ export function loadConfig() {
       pushTimeoutMs: Math.max(500, Number(v.pushTimeoutMs) || DEFAULTS.pushTimeoutMs),
       doneTtlS: Math.max(1, Number(v.doneTtlS) || DEFAULTS.doneTtlS),
       errorTtlS: Math.max(1, Number(v.errorTtlS) || DEFAULTS.errorTtlS),
+      approveShell: v.approveShell !== false,
+      approvalTimeoutMs: Math.max(5000, Number(v.approvalTimeoutMs) || DEFAULTS.approvalTimeoutMs),
+      pollDecisionMs: Math.max(200, Number(v.pollDecisionMs) || DEFAULTS.pollDecisionMs),
     };
   } catch {
     return { ...DEFAULTS };

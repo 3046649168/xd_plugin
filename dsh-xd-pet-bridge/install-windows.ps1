@@ -142,6 +142,7 @@ try {
   Write-Host "  B. 桌宠连上同一 Wi-Fi"
   Write-Host "  C. 打开桌宠控制台 -> 设置 -> AI助手联动 -> 打开「启用」"
   Write-Host "     （默认是关的；拨一下开关就会记住，直到你再关掉）"
+  Write-Host "  桌宠只提醒换脸；工具批准请在电脑 Harness 弹窗里点。"
   Write-Host ""
   Write-Host "不用填 IP。插件会自动找桌宠。"
   Write-Host "插件位置: $DesktopPlugin"

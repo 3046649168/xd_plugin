@@ -53,7 +53,7 @@ export function stateZh(state) {
     case STATES.running:
       return "任务运行中";
     case STATES.waiting:
-      return "等待批准（短按批准·长按拒绝）";
+      return "等待电脑批准";
     case STATES.done:
       return "任务完成";
     case STATES.error:

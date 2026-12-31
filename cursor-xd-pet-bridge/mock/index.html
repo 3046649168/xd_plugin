@@ -148,6 +148,15 @@ button:hover { border-color: var(--accent); }
       </div>
     </div>
 
+    <div class="panel" id="approvePanel" hidden>
+      <h2>等待你批准</h2>
+      <p class="sub" style="margin:0 0 10px;text-align:left" id="approveHint">Cursor 卡在一条 Shell，点下面模拟摸头。</p>
+      <div class="btns">
+        <button type="button" id="btnApprove" style="background:#1e3d2f;border-color:#5cdb95">批准（短按）</button>
+        <button type="button" id="btnReject" style="background:#3d1e1e;border-color:#ff5a5a">拒绝（长按）</button>
+      </div>
+    </div>
+
     <div class="panel">
       <h2>本页自测</h2>
       <div class="btns">
@@ -182,11 +191,34 @@ function paint(j) {
   $("detail").textContent =
     `source ${j.source || "—"} · tool ${j.tool || "—"}` +
     (j.hint ? ` · ${j.hint}` : "") +
+    (j.pending_decision ? ` · 已决 ${j.pending_decision}` : "") +
     (j.ttl_s != null ? ` · ttl ${j.ttl_s}s` : "");
-  const key = `${st}|${j.tool || ""}|${j.updated_at || ""}`;
+  const panel = $("approvePanel");
+  panel.hidden = st !== "waiting";
+  if (st === "waiting") {
+    $("approveHint").textContent =
+      (j.hint || j.tool || "Shell") + " — 点批准继续，点拒绝打断。";
+  }
+  const key = `${st}|${j.tool || ""}|${j.pending_decision || ""}|${j.updated_at || ""}`;
   if (key !== lastKey) {
     lastKey = key;
     line(`← ${st}${j.tool ? " · " + j.tool : ""}${j.source ? " @" + j.source : ""}`);
+  }
+}
+
+async function decide(action) {
+  try {
+    const cur = await (await fetch("/api/agent", { cache: "no-store" })).json();
+    const r = await fetch("/api/agent/decision", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, approval_id: cur.approval_id || undefined }),
+    });
+    const j = await r.json();
+    line(j.ok ? `decision → ${action}` : `decision fail: ${j.error || r.status}`);
+    await refresh();
+  } catch (e) {
+    line("decision fail: " + (e.message || e));
   }
 }
 
@@ -225,9 +257,12 @@ document.querySelectorAll("[data-push]").forEach((btn) => {
   };
 });
 
+$("btnApprove").onclick = () => void decide("approve");
+$("btnReject").onclick = () => void decide("reject");
+
 $("baseUrl").textContent = location.origin;
 refresh();
-setInterval(refresh, 500);
+setInterval(refresh, 400);
 </script>
 </body>
 </html>

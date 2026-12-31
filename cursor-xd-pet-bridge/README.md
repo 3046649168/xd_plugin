@@ -8,12 +8,13 @@ Cursor Agent → xd 桌宠：跑任务时换脸（MVP）。
 
 | 时机 | 桌宠状态 |
 |------|----------|
-| Agent 开始用工具 / 跑 Shell | `running` |
+| Agent 开始用工具 | `running` |
+| Agent 要跑 Shell | `waiting` → 网页点批准/拒绝（真机摸头） |
 | 工具失败 | `error`（短暂） |
 | 本轮 Agent 结束 | `done`（短暂）→ 之后回待命 |
 | 会话结束 | `idle` |
 
-**还没有**：摸头批准 / 拒绝（下一阶段再用 hook 卡住等桌宠）。
+关掉 Shell 审批：配置里设 `"approveShell": false`。
 
 ## 先网页试水（不用烧录）
 

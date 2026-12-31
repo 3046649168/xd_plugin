@@ -105,10 +105,13 @@ try {
     pushTimeoutMs = 2500
     doneTtlS = 5
     errorTtlS = 3
+    approveShell = $true
+    approvalTimeoutMs = 90000
+    pollDecisionMs = 400
   } | ConvertTo-Json
   $utf8 = New-Object System.Text.UTF8Encoding $false
   [System.IO.File]::WriteAllText($ConfigJson, $cfg + "`n", $utf8)
-  Write-Ok "步骤 3/4 完成 (deviceUrl=$DeviceUrl)"
+  Write-Ok "步骤 3/4 完成 (deviceUrl=$DeviceUrl, approveShell=true)"
 
   Write-Step "步骤 4/4  合并 ~/.cursor/hooks.json"
   Merge-HooksJson
@@ -125,7 +128,7 @@ try {
   Write-Host "日志: $CursorHome\xd-pet-bridge.log"
   Write-Host "配置: $ConfigJson"
   Write-Host ""
-  Write-Host "当前是 MVP：换脸同步。摸头批准还没接上。"
+  Write-Host "Shell 会先进入「等待批准」：网页点批准/拒绝，或真机摸头。"
   Write-Host ""
   exit 0
 } catch {
