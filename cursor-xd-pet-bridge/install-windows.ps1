@@ -47,7 +47,7 @@ function Merge-HooksJson {
   }
 
   $marker = "xd-pet-bridge/hooks/xd-pet.mjs"
-  $events = @("preToolUse", "beforeShellExecution", "postToolUseFailure", "stop", "sessionEnd")
+  $events = @("preToolUse", "postToolUse", "beforeShellExecution", "afterShellExecution", "postToolUseFailure", "stop", "sessionEnd")
   foreach ($ev in $events) {
     $incoming = @()
     if ($frag.hooks.$ev) { $incoming = @($frag.hooks.$ev) }

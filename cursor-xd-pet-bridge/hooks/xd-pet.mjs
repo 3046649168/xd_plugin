@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 /**
  * Cursor Agent Hook → xd 桌宠（只提醒，不代批）
- * - Write 等：preToolUse → waiting（对应 Cursor「运行/跳过」）
- * - 真正执行后 postToolUse → running
- * - 读文件等：running；结束 done/error
+ * - Write / Shell 审核：waiting（对应 Cursor「运行/跳过」）
+ * - 真正执行后 → running；结束 done/error
  */
 import { loadConfig, diagLog } from "../lib/config.js";
 import { pushState } from "../lib/pet.js";
@@ -77,6 +76,16 @@ async function main() {
 
   try {
     if (name === "beforeShellExecution") {
+      await pushState("waiting", {
+        tool: "Shell",
+        hint: shellHint(ev),
+        ttl_s: 120,
+      });
+      out({});
+      return;
+    }
+
+    if (name === "afterShellExecution") {
       await pushState("running", { tool: "Shell", hint: shellHint(ev) });
       out({});
       return;
