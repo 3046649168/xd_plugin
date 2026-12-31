@@ -1,0 +1,11 @@
+{
+  "name": "cursor-xd-pet-bridge",
+  "version": "0.1.0",
+  "description": "Cursor Agent Hooks → xd 桌宠：任务换脸（MVP：running/done/error）",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=18"
+  }
+}

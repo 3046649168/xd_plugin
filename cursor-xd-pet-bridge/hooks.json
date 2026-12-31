@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "command": "node ./xd-pet-bridge/hooks/xd-pet.mjs",
+        "timeout": 12
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "node ./xd-pet-bridge/hooks/xd-pet.mjs",
+        "timeout": 12
+      }
+    ],
+    "postToolUseFailure": [
+      {
+        "command": "node ./xd-pet-bridge/hooks/xd-pet.mjs",
+        "timeout": 12
+      }
+    ],
+    "stop": [
+      {
+        "command": "node ./xd-pet-bridge/hooks/xd-pet.mjs",
+        "timeout": 20
+      }
+    ],
+    "sessionEnd": [
+      {
+        "command": "node ./xd-pet-bridge/hooks/xd-pet.mjs",
+        "timeout": 12
+      }
+    ]
+  }
+}
