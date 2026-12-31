@@ -1,0 +1,6 @@
+- insert:
+    - id: xd-pet-bridge
+      name: dsh-xd-pet-bridge
+      config:
+        enabled: true
+        deviceUrl: auto

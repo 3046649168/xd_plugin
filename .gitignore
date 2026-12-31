@@ -1,0 +1,10 @@
+# Node / 本地
+node_modules/
+npm-debug.log*
+yarn-error.log*
+install-log.txt
+.DS_Store
+Thumbs.db
+*.tmp
+.env
+.env.*

@@ -1,0 +1,38 @@
+{
+  "name": "dsh-xd-pet-bridge",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness → xd 桌宠 Agent 状态桥（先 HTML Mock，后 ESP32）",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "mock",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "xd",
+    "desktop-pet"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "mock": "node ./mock/server.mjs",
+    "sim": "node ./mock/sim-events.mjs"
+  }
+}
