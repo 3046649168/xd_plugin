@@ -8,6 +8,7 @@ xd 桌宠系列插件仓库。每个子目录是一个独立插件。
 |------|------|
 | [dsh-xd-pet-bridge](./dsh-xd-pet-bridge) | **DeepSeek Harness**：任务换脸提醒；批准在电脑弹窗 |
 | [cursor-xd-pet-bridge](./cursor-xd-pet-bridge) | **Cursor**：Agent 换脸提醒（不代批） |
+| [firmware](./firmware) | **桌宠固件 OTA**：`version.json` + `xd-s31.bin` |
 
 ## 怎么用
 

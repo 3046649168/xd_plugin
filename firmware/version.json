@@ -1,0 +1,8 @@
+{
+  "version": "0.2.0",
+  "file": "xd-s31.bin",
+  "size": 4439088,
+  "sha256": "386413c473deb66a3cea45d951de92e57c58d221af8467cb6ad45ae8039bff4d",
+  "channel": "stable",
+  "notes": "OTA liquid UI + version check foundation"
+}
